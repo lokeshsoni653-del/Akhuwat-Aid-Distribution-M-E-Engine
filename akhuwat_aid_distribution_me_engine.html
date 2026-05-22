@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="style.css">
+  <title>Document</title>
+</head>
+<body>
+
+
+<div class="eng-wrap">
+<h2 class="sr-only">Akhuwat Aid Distribution and Monitoring & Evaluation Engine — operational command dashboard for program managers</h2>
+
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem">
+  <div>
+    <p style="font-size:18px;font-weight:500;color:var(--color-text-primary);line-height:1.2">Akhuwat Aid Distribution &amp; M&amp;E Engine</p>
+    <p style="font-size:12px;color:var(--color-text-secondary);margin-top:2px">Operational Command Center — Simulated Live Feed</p>
+  </div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <span class="status-badge green"><i class="ti ti-wifi" aria-hidden="true"></i> Systems nominal</span>
+    <span class="status-badge blue"><i class="ti ti-calendar" aria-hidden="true"></i> Q2 2025</span>
+  </div>
+</div>
+
+<div class="controls-bar">
+  <div class="ctrl-group">
+    <label><i class="ti ti-layout-grid" aria-hidden="true"></i> Focus program</label>
+    <select id="prog-sel" onchange="updateAll()">
+      <option value="microfinance">Microfinance & Micro-Grants</option>
+      <option value="education">Education Resource Supply</option>
+      <option value="health">Health Clinic Logistics</option>
+      <option value="crisis">Crisis Relief Operations</option>
+    </select>
+  </div>
+  <div class="ctrl-group">
+    <label><i class="ti ti-map-pin" aria-hidden="true"></i> Focus region</label>
+    <select id="region-sel" onchange="updateAll()">
+      <option value="lahore">Lahore</option>
+      <option value="karachi">Karachi</option>
+      <option value="peshawar">Peshawar</option>
+      <option value="multan">Multan</option>
+      <option value="tharparkar">Tharparkar</option>
+    </select>
+  </div>
+</div>
+
+<div class="section-label">Global mission status</div>
+<div class="kpi-grid" id="kpi-grid"></div>
+
+<div class="metrics-row" id="metrics-row"></div>
+
+<div class="map-section">
+  <div class="map-header">
+    <h3 id="map-title">Operational logistics map — Lahore</h3>
+    <div class="map-legend">
+      <span><span class="leg-dot" style="background:#1D9E75"></span>Distribution hub</span>
+      <span><span class="leg-dot" style="background:#378ADD"></span>Active node</span>
+      <span><span class="leg-dot" style="background:#EF9F27"></span>Logistics route</span>
+    </div>
+  </div>
+  <div class="map-canvas" id="map-canvas"></div>
+</div>
+
+<div class="section-label">M&amp;E efficiency insights</div>
+<div class="charts-grid">
+  <div class="chart-card">
+    <div class="chart-title" id="bar-title">Micro-grant burn rate by sub-region</div>
+    <div id="bar-chart"></div>
+  </div>
+  <div class="chart-card">
+    <div class="chart-title" id="pie-title">Resource allocation breakdown</div>
+    <div class="pie-wrap">
+      <div style="position:relative;width:80px;height:80px;flex-shrink:0">
+        <canvas id="pie-chart" role="img" aria-label="Resource allocation donut chart" width="80" height="80"></canvas>
+      </div>
+      <div class="pie-legend" id="pie-legend"></div>
+    </div>
+    <div style="margin-top:12px;position:relative;height:90px"><canvas id="line-chart" role="img" aria-label="Trend line chart" style="width:100%;height:90px"></canvas></div>
+  </div>
+</div>
+
+<div class="section-label">Supply chain optimization simulator</div>
+<div class="sim-card">
+  <h3><i class="ti ti-circuit-resistor" aria-hidden="true"></i> Logistical parameter simulator</h3>
+  <p>Adjust distribution center count to simulate impact on relief delivery metrics. Concept model for process optimization demonstration.</p>
+  <div class="sim-controls">
+    <div>
+      <label style="font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:4px">Distribution centers</label>
+      <input type="range" min="2" max="12" value="5" step="1" id="dc-slider" oninput="updateSim()" style="width:100%">
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">Centers: <span id="dc-val" style="font-weight:500;color:var(--color-text-primary)">5</span></div>
+    </div>
+    <div>
+      <label style="font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:4px">Coverage radius (km)</label>
+      <input type="range" min="10" max="80" value="35" step="5" id="cov-slider" oninput="updateSim()" style="width:100%">
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">Radius: <span id="cov-val" style="font-weight:500;color:var(--color-text-primary)">35</span> km</div>
+    </div>
+    <div>
+      <label style="font-size:11px;color:var(--color-text-secondary);display:block;margin-bottom:4px">Fleet utilization</label>
+      <input type="range" min="40" max="100" value="72" step="1" id="fleet-slider" oninput="updateSim()" style="width:100%">
+      <div style="font-size:11px;color:var(--color-text-secondary);margin-top:2px">Utilization: <span id="fleet-val" style="font-weight:500;color:var(--color-text-primary)">72</span>%</div>
+    </div>
+  </div>
+  <div class="sim-result-grid" id="sim-results"></div>
+</div>
+
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const DATA = {
+  microfinance:{
+    kpis:[
+      {icon:'ti-currency-rupee',label:'Micro-grants active',val:n=>Math.round(n*42800),base:1,suffix:'',accent:'accent-teal',delta:'+12% vs last cycle',dir:'up'},
+      {icon:'ti-users',label:'Beneficiary households',val:n=>Math.round(n*38400),base:1,suffix:'',accent:'accent-blue',delta:'+8.3%',dir:'up'},
+      {icon:'ti-percentage',label:'Repayment compliance',val:n=>Math.round(Math.min(99,n*94)),base:1,suffix:'%',accent:'accent-amber',delta:'+1.2pp',dir:'up'},
+      {icon:'ti-chart-line',label:'M&E optimization score',val:n=>Math.round(Math.min(100,n*87)),base:1,suffix:'/100',accent:'accent-purple',delta:'Target: 90',dir:'up'}
+    ],
+    metrics:['PKR 2.4B disbursed','Avg grant: PKR 56K','Cycle completion: 91%'],
+    barLabels:['Central','East','West','North','Cantonment'],
+    barData:[82,74,91,67,58],
+    barColor:'#1D9E75',
+    pieData:[38,27,19,16],
+    pieLabels:['Working capital','Livestock','Trade goods','Equipment'],
+    pieColors:['#1D9E75','#378ADD','#EF9F27','#7F77DD'],
+    barTitle:'Micro-grant burn rate by sub-region (%)',
+    pieTitle:'Grant utilization by category',
+    nodes:[
+      {x:48,y:42,label:'Hub',size:22,color:'#1D9E75',type:'hub'},
+      {x:30,y:30,label:'N',size:14,color:'#378ADD',type:'node'},
+      {x:65,y:25,label:'NE',size:14,color:'#378ADD',type:'node'},
+      {x:72,y:55,label:'E',size:14,color:'#378ADD',type:'node'},
+      {x:55,y:70,label:'SE',size:14,color:'#EF9F27',type:'route'},
+      {x:28,y:60,label:'SW',size:12,color:'#EF9F27',type:'route'},
+    ]
+  },
+  education:{
+    kpis:[
+      {icon:'ti-school',label:'Active learning centers',val:n=>Math.round(n*1240),base:1,suffix:'',accent:'accent-blue',delta:'+34 new Q2',dir:'up'},
+      {icon:'ti-books',label:'Relief supplies managed',val:n=>Math.round(n*180000),base:1,suffix:'',accent:'accent-teal',delta:'Units in pipeline',dir:'up'},
+      {icon:'ti-user-check',label:'Enrolled beneficiaries',val:n=>Math.round(n*92000),base:1,suffix:'',accent:'accent-amber',delta:'+5.6% YoY',dir:'up'},
+      {icon:'ti-chart-line',label:'M&E optimization score',val:n=>Math.round(Math.min(100,n*82)),base:1,suffix:'/100',accent:'accent-purple',delta:'Target: 88',dir:'up'}
+    ],
+    metrics:['3.8M books distributed','Avg delivery: 4.2 days','Coverage gap: 14%'],
+    barLabels:['Primary','Secondary','Vocational','Non-formal','Digital'],
+    barData:[88,72,61,79,44],
+    barColor:'#378ADD',
+    pieData:[44,25,20,11],
+    pieLabels:['Textbooks','Stationery','Digital kits','Furniture'],
+    pieColors:['#378ADD','#1D9E75','#7F77DD','#EF9F27'],
+    barTitle:'Resource reach by education tier (%)',
+    pieTitle:'Supply category breakdown',
+    nodes:[
+      {x:50,y:38,label:'Hub',size:22,color:'#378ADD',type:'hub'},
+      {x:32,y:22,label:'N',size:14,color:'#1D9E75',type:'node'},
+      {x:68,y:28,label:'NE',size:14,color:'#1D9E75',type:'node'},
+      {x:76,y:52,label:'E',size:14,color:'#EF9F27',type:'route'},
+      {x:52,y:72,label:'S',size:14,color:'#EF9F27',type:'route'},
+      {x:25,y:58,label:'W',size:12,color:'#378ADD',type:'node'},
+    ]
+  },
+  health:{
+    kpis:[
+      {icon:'ti-stethoscope',label:'Operational health centers',val:n=>Math.round(n*328),base:1,suffix:'',accent:'accent-teal',delta:'+18 this quarter',dir:'up'},
+      {icon:'ti-medicine-syrup',label:'Medical supply units',val:n=>Math.round(n*94000),base:1,suffix:'',accent:'accent-blue',delta:'In active rotation',dir:'up'},
+      {icon:'ti-heart-rate-monitor',label:'Patients served (monthly)',val:n=>Math.round(n*47000),base:1,suffix:'',accent:'accent-amber',delta:'↑ 6.1%',dir:'up'},
+      {icon:'ti-chart-line',label:'M&E optimization score',val:n=>Math.round(Math.min(100,n*89)),base:1,suffix:'/100',accent:'accent-purple',delta:'Target: 92',dir:'up'}
+    ],
+    metrics:['Avg supply latency: 31hrs','Cold chain intact: 97%','Stock-out incidents: 3'],
+    barLabels:['Primary care','Maternal','Nutrition','Eye/dental','Mental'],
+    barData:[91,77,68,52,38],
+    barColor:'#E24B4A',
+    pieData:[35,28,22,15],
+    pieLabels:['Medicines','Diagnostics','PPE','Equipment'],
+    pieColors:['#E24B4A','#378ADD','#1D9E75','#EF9F27'],
+    barTitle:'Clinic utilization rate by service type (%)',
+    pieTitle:'Medical supply allocation',
+    nodes:[
+      {x:45,y:45,label:'Hub',size:24,color:'#E24B4A',type:'hub'},
+      {x:28,y:28,label:'N',size:16,color:'#E24B4A',type:'node'},
+      {x:64,y:24,label:'NE',size:14,color:'#EF9F27',type:'route'},
+      {x:74,y:50,label:'E',size:14,color:'#E24B4A',type:'node'},
+      {x:55,y:74,label:'S',size:16,color:'#E24B4A',type:'node'},
+      {x:22,y:62,label:'SW',size:12,color:'#EF9F27',type:'route'},
+    ]
+  },
+  crisis:{
+    kpis:[
+      {icon:'ti-alert-triangle',label:'Active relief operations',val:n=>Math.round(n*47),base:1,suffix:'',accent:'accent-amber',delta:'3 critical zones',dir:'down'},
+      {icon:'ti-package',label:'Relief packages deployed',val:n=>Math.round(n*215000),base:1,suffix:'',accent:'accent-teal',delta:'This emergency cycle',dir:'up'},
+      {icon:'ti-clock',label:'Avg response time (hrs)',val:n=>Math.round(Math.max(4,18/n)),base:1,suffix:'h',accent:'accent-blue',delta:'Target: <8h',dir:'up'},
+      {icon:'ti-chart-line',label:'M&E optimization score',val:n=>Math.round(Math.min(100,n*78)),base:1,suffix:'/100',accent:'accent-purple',delta:'Under pressure',dir:'down'}
+    ],
+    metrics:['Flood-affected: 3 districts','Aerial drops: 12 this week','Last supply run: 2hrs ago'],
+    barLabels:['Food pkgs','Water','Shelter','Medical','Cash'],
+    barData:[94,88,71,82,55],
+    barColor:'#EF9F27',
+    pieData:[32,24,21,23],
+    pieLabels:['Food','Water/sanitation','Shelter','Medical emergency'],
+    pieColors:['#EF9F27','#378ADD','#7F77DD','#E24B4A'],
+    barTitle:'Crisis supply deployment rate (%)',
+    pieTitle:'Emergency resource split',
+    nodes:[
+      {x:40,y:40,label:'CMD',size:26,color:'#EF9F27',type:'hub'},
+      {x:22,y:25,label:'Z1',size:18,color:'#E24B4A',type:'node'},
+      {x:62,y:22,label:'Z2',size:16,color:'#E24B4A',type:'node'},
+      {x:75,y:55,label:'Z3',size:14,color:'#EF9F27',type:'route'},
+      {x:50,y:76,label:'Z4',size:18,color:'#E24B4A',type:'node'},
+      {x:18,y:62,label:'Z5',size:14,color:'#EF9F27',type:'route'},
+    ]
+  }
+};
+
+const REGIONS = {
+  lahore:{label:'Lahore',multiplier:1.0},
+  karachi:{label:'Karachi',multiplier:1.18},
+  peshawar:{label:'Peshawar',multiplier:.72},
+  multan:{label:'Multan',multiplier:.85},
+  tharparkar:{label:'Tharparkar',multiplier:.53}
+};
+
+let pieChartInst=null,lineChartInst=null;
+
+function fmt(n){if(n>=1000000)return(n/1000000).toFixed(1)+'M';if(n>=1000)return(n/1000).toFixed(0)+'K';return n.toString()}
+
+function updateAll(){
+  const prog=document.getElementById('prog-sel').value;
+  const region=document.getElementById('region-sel').value;
+  const d=DATA[prog];
+  const m=REGIONS[region].multiplier;
+  renderKPIs(d,m);
+  renderMetrics(d,m,region);
+  renderMap(d,region);
+  renderBarChart(d,m);
+  renderPieChart(d);
+  renderLineChart(prog);
+  updateSim();
+  document.getElementById('map-title').textContent=`Operational logistics map — ${REGIONS[region].label}`;
+  document.getElementById('bar-title').textContent=d.barTitle;
+  document.getElementById('pie-title').textContent=d.pieTitle;
+}
+
+function renderKPIs(d,m){
+  const g=document.getElementById('kpi-grid');
+  g.innerHTML='';
+  g.className='kpi-grid fade-in';
+  d.kpis.forEach(k=>{
+    const raw=k.val(m);
+    const el=document.createElement('div');
+    el.className=`kpi-card ${k.accent}`;
+    el.innerHTML=`<div class="kpi-icon"><i class="ti ${k.icon}" aria-hidden="true" style="color:var(--color-text-secondary)"></i></div><div class="kpi-val">${fmt(raw)}${k.suffix}</div><div class="kpi-label">${k.label}</div><div class="kpi-delta ${k.dir}">${k.dir==='up'?'↑':'↓'} ${k.delta}</div>`;
+    g.appendChild(el);
+  });
+}
+
+function renderMetrics(d,m,region){
+  const r=document.getElementById('metrics-row');
+  r.innerHTML='';
+  r.className='metrics-row fade-in';
+  d.metrics.forEach(txt=>{
+    const el=document.createElement('div');
+    el.className='metric-pill';
+    el.innerHTML=`<div class="val">${txt.split(':')[0]}</div><div class="lbl">${txt.includes(':') ? txt.split(':')[1].trim() : ''}</div>`;
+    if(txt.includes(':')){el.querySelector('.val').textContent=txt.split(':')[0];el.querySelector('.lbl').textContent=txt.split(':').slice(1).join(':').trim();}
+    else{el.querySelector('.val').textContent=txt;el.querySelector('.lbl').textContent='';}
+    r.appendChild(el);
+  });
+}
+
+function renderMap(d,region){
+  const c=document.getElementById('map-canvas');
+  c.innerHTML='';
+  const W=c.offsetWidth||650,H=280;
+  const rof=REGIONS[region];
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('class','route-svg');
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const gridLines=document.createElementNS('http://www.w3.org/2000/svg','g');
+  for(let i=1;i<6;i++){
+    const h=document.createElementNS('http://www.w3.org/2000/svg','line');
+    h.setAttribute('x1','0');h.setAttribute('y1',H/5*i);h.setAttribute('x2',W);h.setAttribute('y2',H/5*i);
+    h.setAttribute('stroke','var(--color-border-tertiary)');h.setAttribute('stroke-width','0.5');
+    gridLines.appendChild(h);
+    const v=document.createElementNS('http://www.w3.org/2000/svg','line');
+    v.setAttribute('x1',W/6*i);v.setAttribute('y1','0');v.setAttribute('x2',W/6*i);v.setAttribute('y2',H);
+    v.setAttribute('stroke','var(--color-border-tertiary)');v.setAttribute('stroke-width','0.5');
+    gridLines.appendChild(v);
+  }
+  svg.appendChild(gridLines);
+  const hub=d.nodes[0];
+  d.nodes.slice(1).forEach(n=>{
+    const line=document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1',hub.x/100*W);line.setAttribute('y1',hub.y/100*H);
+    line.setAttribute('x2',n.x/100*W);line.setAttribute('y2',n.y/100*H);
+    line.setAttribute('stroke','#EF9F27');line.setAttribute('stroke-width','1.5');
+    line.setAttribute('stroke-dasharray','5,4');line.setAttribute('opacity','0.5');
+    svg.appendChild(line);
+  });
+  c.appendChild(svg);
+  d.nodes.forEach(n=>{
+    const div=document.createElement('div');
+    div.className='map-node';
+    div.style.left=n.x+'%';
+    div.style.top=n.y+'%';
+    const pulse=document.createElement('div');
+    pulse.className='node-pulse';
+    pulse.style.cssText=`width:${n.size*2.2}px;height:${n.size*2.2}px;background:${n.color};margin-left:${-n.size*.6}px;margin-top:${-n.size*.6}px`;
+    const ring=document.createElement('div');
+    ring.className='node-ring';
+    ring.style.cssText=`width:${n.size}px;height:${n.size}px;background:${n.color}22;border-color:${n.color};color:${n.color};font-size:${n.type==='hub'?9:8}px`;
+    ring.textContent=n.label;
+    div.appendChild(pulse);
+    div.appendChild(ring);
+    c.appendChild(div);
+  });
+  const label=document.createElement('div');
+  label.style.cssText='position:absolute;bottom:8px;right:12px;font-size:10px;color:var(--color-text-tertiary)';
+  label.textContent=`Simulated • ${rof.label} district cluster`;
+  c.appendChild(label);
+}
+
+function renderBarChart(d,m){
+  const el=document.getElementById('bar-chart');
+  el.innerHTML='';
+  d.barLabels.forEach((lbl,i)=>{
+    const pct=Math.round(Math.min(99,d.barData[i]*m));
+    const row=document.createElement('div');
+    row.className='bar-row';
+    row.innerHTML=`<div class="bar-label"><span>${lbl}</span><span style="font-weight:500;color:var(--color-text-primary)">${pct}%</span></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${d.barColor}"></div></div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderPieChart(d){
+  const canvas=document.getElementById('pie-chart');
+  if(pieChartInst){pieChartInst.destroy();pieChartInst=null;}
+  const total=d.pieData.reduce((a,b)=>a+b,0);
+  pieChartInst=new Chart(canvas,{
+    type:'doughnut',
+    data:{labels:d.pieLabels,datasets:[{data:d.pieData,backgroundColor:d.pieColors,borderWidth:2,borderColor:'var(--color-background-primary)'}]},
+    options:{responsive:false,cutout:'68%',plugins:{legend:{display:false},tooltip:{enabled:false}}}
+  });
+  const leg=document.getElementById('pie-legend');
+  leg.innerHTML='';
+  d.pieLabels.forEach((lbl,i)=>{
+    const pct=Math.round(d.pieData[i]/total*100);
+    leg.innerHTML+=`<div class="pie-leg-item"><span class="pie-leg-sq" style="background:${d.pieColors[i]}"></span><span>${lbl} — <strong>${pct}%</strong></span></div>`;
+  });
+}
+
+function renderLineChart(prog){
+  const canvas=document.getElementById('line-chart');
+  if(lineChartInst){lineChartInst.destroy();lineChartInst=null;}
+  const seed={'microfinance':[54,62,70,66,75,82,79,88],'education':[48,55,60,58,65,72,74,80],'health':[60,65,72,78,75,80,83,89],'crisis':[40,55,72,68,80,73,78,82]};
+  const color={'microfinance':'#1D9E75','education':'#378ADD','health':'#E24B4A','crisis':'#EF9F27'};
+  lineChartInst=new Chart(canvas,{
+    type:'line',
+    data:{labels:['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug'],datasets:[{data:seed[prog],borderColor:color[prog],backgroundColor:color[prog]+'22',fill:true,tension:.4,pointRadius:2,borderWidth:1.5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:9},color:'#888'},grid:{display:false}},y:{ticks:{font:{size:9},color:'#888'},grid:{color:'rgba(128,128,128,.1)'}}}}
+  });
+}
+
+function updateSim(){
+  const dc=parseInt(document.getElementById('dc-slider').value);
+  const cov=parseInt(document.getElementById('cov-slider').value);
+  const fleet=parseInt(document.getElementById('fleet-slider').value);
+  document.getElementById('dc-val').textContent=dc;
+  document.getElementById('cov-val').textContent=cov;
+  document.getElementById('fleet-val').textContent=fleet;
+  const reliefTime=Math.round(Math.max(3,48-dc*2.8-(fleet-40)*0.18));
+  const cost=Math.round(Math.max(12,85+dc*3.2-(fleet-40)*0.25-(cov-10)*0.15));
+  const coverage=Math.min(99,Math.round(dc*5.8+(cov-10)*0.4+(fleet-40)*0.15));
+  const efficiency=Math.min(99,Math.round(fleet*0.55+dc*2+(coverage*0.12)));
+  const r=document.getElementById('sim-results');
+  r.innerHTML=`
+    <div class="sim-result"><div class="r-val">${reliefTime}h</div><div class="r-lbl">Avg relief time</div><div class="r-delta" style="color:${reliefTime<24?'#1D9E75':'#E24B4A'}">${reliefTime<24?'↓ Optimal':'↑ High'}</div></div>
+    <div class="sim-result"><div class="r-val">PKR ${cost}K</div><div class="r-lbl">Unit dist. cost</div><div class="r-delta" style="color:${cost<60?'#1D9E75':'#EF9F27'}">${cost<60?'↓ Efficient':'→ Moderate'}</div></div>
+    <div class="sim-result"><div class="r-val">${coverage}%</div><div class="r-lbl">Population coverage</div><div class="r-delta" style="color:${coverage>80?'#1D9E75':'#EF9F27'}">${coverage>80?'↑ Strong':'↑ Building'}</div></div>
+    <div class="sim-result"><div class="r-val">${efficiency}%</div><div class="r-lbl">Fleet efficiency</div><div class="r-delta" style="color:${efficiency>75?'#1D9E75':'#EF9F27'}">${efficiency>75?'↑ Optimized':'→ Improving'}</div></div>
+    <div class="sim-result"><div class="r-val">${Math.round(dc*cov*fleet/1000)}</div><div class="r-lbl">Households/day</div><div class="r-delta" style="color:#378ADD">↑ Throughput</div></div>
+    <div class="sim-result"><div class="r-val">${Math.round(Math.max(1,12-dc*.8))}%</div><div class="r-lbl">Supply chain latency</div><div class="r-delta" style="color:${dc>6?'#1D9E75':'#EF9F27'}">${dc>6?'↓ Low':'→ Moderate'}</div></div>
+  `;
+}
+
+updateAll();
+</script>
+
+</body>
+</html>
